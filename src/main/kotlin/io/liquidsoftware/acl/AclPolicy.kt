@@ -1,3 +1,5 @@
+@file:MustUseReturnValues
+
 package io.liquidsoftware.acl
 
 import io.liquidsoftware.acl.AccessDecision.Denied

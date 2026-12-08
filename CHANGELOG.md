@@ -12,6 +12,7 @@ The format is based on Keep a Changelog, with a simple `Unreleased` section duri
 
 ### Added
 
+- Check results are marked `@MustUseReturnValues`. On Kotlin 2.5 and newer, calling `can`, `canRead`, `decide` and the other checks without using the result is a compiler warning, since an ignored check usually means a missing guard.
 - A step-by-step [tutorial](docs/tutorial.md), with every example backed by a test.
 - [Recipes](docs/recipes/README.md) for roles and permissions, multi-tenancy, lists and queries, denials as results, audit logging, permission matrix tests, Spring and Ktor. The framework-neutral ones are backed by tests.
 
