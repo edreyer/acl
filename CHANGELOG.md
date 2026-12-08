@@ -6,6 +6,10 @@ The format is based on Keep a Changelog, with a simple `Unreleased` section duri
 
 ## [Unreleased]
 
+### Changed
+
+- Built with Kotlin 2.5 and depends on `kotlin-stdlib` 2.5. Consuming projects need Kotlin 2.4 or newer (the next release's README and migration notes should say so).
+
 ### Added
 
 - A step-by-step [tutorial](docs/tutorial.md), with every example backed by a test.
