@@ -12,7 +12,7 @@ Rules are plain Kotlin over your own types, roles are a few lines, there are no 
 
 ```kotlin
 dependencies {
-    implementation("io.liquidsoftware:acl:0.5.0")
+    implementation("io.liquidsoftware:acl:0.6.0")
 }
 ```
 
@@ -81,7 +81,7 @@ library.canWrite(lee, book)   // true, Librarian adds Write to what Reader grant
 
 Roles and rules mix freely in one policy; see [Roles](#roles) below.
 
-**Next:** the [tutorial](docs/tutorial.md) builds up a full set of rules step by step. The [recipes](docs/recipes/README.md) cover roles stored in a database, multi-tenancy, list screens, audit logging, Spring and Ktor. Upgrading from 0.3 or 0.4? Follow the [migration guide](docs/migrating-to-0.5.md).
+**Next:** the [tutorial](docs/tutorial.md) builds up a full set of rules step by step. The [recipes](docs/recipes/README.md) cover roles stored in a database, multi-tenancy, list screens, audit logging, Spring and Ktor. Upgrading from 0.3 or 0.4? Follow the [migration guide](docs/migrating-to-0.5.md). Upgrading from 0.5 needs no code changes, but your project must compile with Kotlin 2.4 or newer, and on Kotlin 2.5 an ignored check result is now a compiler warning (see the [changelog](CHANGELOG.md)).
 
 ## Installation
 
@@ -89,7 +89,7 @@ Gradle:
 
 ```kotlin
 dependencies {
-    implementation("io.liquidsoftware:acl:0.5.0")
+    implementation("io.liquidsoftware:acl:0.6.0")
 }
 ```
 
@@ -99,11 +99,11 @@ Maven:
 <dependency>
     <groupId>io.liquidsoftware</groupId>
     <artifactId>acl</artifactId>
-    <version>0.5.0</version>
+    <version>0.6.0</version>
 </dependency>
 ```
 
-Requires JDK 17 or newer (0.4.0 required JDK 21; use 0.4.1 or later on JDK 17) and Kotlin 2.3 or newer, since 0.5 is built with Kotlin 2.4.
+Requires JDK 17 or newer (0.4.0 required JDK 21; use 0.4.1 or later on JDK 17) and Kotlin 2.4 or newer, since 0.6 is built with Kotlin 2.5.
 
 What you get:
 
