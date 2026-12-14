@@ -26,7 +26,7 @@ Add the dependency:
 
 ```kotlin
 dependencies {
-    implementation("io.liquidsoftware:acl:0.5.0")
+    implementation("io.liquidsoftware:acl:0.6.0")
 }
 ```
 
