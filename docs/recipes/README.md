@@ -5,7 +5,7 @@ teaches the library from the ground up; these start from a problem you already h
 
 | Recipe | What it shows | Compiled |
 | --- | --- | --- |
-| [Roles and permissions](roles-and-permissions.md) | Turning stored roles into permissions on the subject, and keeping roles out of the rules | Yes |
+| [Roles and permissions](roles-and-permissions.md) | Turning stored roles into permissions on the subject, keeping roles out of the rules, and a role table admins can change without a deploy | Yes |
 | [Multi-tenancy](multi-tenancy.md) | A tenant check in every rule, a test that catches the one you forgot, and why `policy<TenantOwned>` doesn't stack | Yes |
 | [Lists and queries](lists-and-queries.md) | Narrowing in the database and confirming with the catalog, full pages, per-row buttons, lazy relations | Yes |
 | [Denials as results](denials-as-results.md) | Sealed results instead of exceptions, 403 versus 404, and an Arrow `Raise` helper | Yes, except the Arrow section |
