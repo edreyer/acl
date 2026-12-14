@@ -33,12 +33,21 @@ public class AclPolicyBuilder<S : Any, R : Any> @PublishedApi internal construct
 
     /** Allows [operation] (and any [more] operations) when the subject alone satisfies [predicate]. */
     public fun allow(operation: Operation, vararg more: Operation, predicate: (S) -> Boolean) {
-        rules += AclRule(setOf(operation, *more)) { subject, _ -> predicate(subject) }
+        rules += AclRule.forOperations(setOf(operation, *more)) { subject, _ -> predicate(subject) }
     }
 
     /** Allows [operation] (and any [more] operations) when the subject and resource satisfy [predicate]. */
     public fun allow(operation: Operation, vararg more: Operation, predicate: (S, R) -> Boolean) {
-        rules += AclRule(setOf(operation, *more), predicate)
+        rules += AclRule.forOperations(setOf(operation, *more), predicate)
+    }
+
+    /**
+     * Allows whatever [roles] grant the subject on this policy's resources: an operation is allowed when one of the
+     * subject's roles, or a role it inherits, grants an operation that covers it on a type the resource is an
+     * instance of. Combine with other `allow` rules for attribute checks; rules are combined with "or".
+     */
+    public fun allowByRole(roles: AclRoles<S, *>) {
+        rules += AclRule { subject, operation, resource -> roles.allows(subject, operation, resource) }
     }
 
     @PublishedApi

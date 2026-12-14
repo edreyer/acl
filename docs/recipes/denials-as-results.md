@@ -3,7 +3,7 @@
 > Compiled, except the Arrow section: the rest is run by
 > [`DenialsAsResultsRecipeTest`](../../src/test/kotlin/io/liquidsoftware/acl/recipes/results/DenialsAsResultsRecipeTest.kt).
 
-The [tutorial](../tutorial.md#14-putting-it-into-an-application) turns a denial into an
+The [tutorial](../tutorial.md#15-putting-it-into-an-application) turns a denial into an
 exception at one place. If your services return results instead of throwing, `decide`
 fits that style directly: a denial is already a value.
 

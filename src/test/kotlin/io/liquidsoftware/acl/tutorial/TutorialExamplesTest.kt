@@ -12,6 +12,7 @@ import io.liquidsoftware.acl.Operation.Read
 import io.liquidsoftware.acl.Operation.Write
 import io.liquidsoftware.acl.aclCatalog
 import io.liquidsoftware.acl.aclPolicy
+import io.liquidsoftware.acl.aclRoles
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -404,14 +405,51 @@ class TutorialExamplesTest {
         }
     }
 
+    private object Step13 {
+        enum class Role { Reader, Editor, Moderator }
+
+        data class User(val id: String, val roles: Set<Role> = emptySet())
+
+        data class Note(val ownerId: String, val text: String)
+
+        val roles = aclRoles(User::roles) {
+            role(Role.Reader) { grant<Note>(Read) }
+            role(Role.Editor, Role.Reader) { grant<Note>(Write, Comment) }
+            role(Role.Moderator, Role.Editor) { grant<Note>(Manage) }
+        }
+
+        val acl = aclCatalog<User> {
+            policy<Note> {
+                allowByRole(roles)
+                allow(Read, Write) { user, note -> user.id == note.ownerId }
+            }
+        }
+
+        val rita = User("rita", setOf(Role.Reader))
+        val ed = User("ed", setOf(Role.Editor))
+        val mo = User("mo", setOf(Role.Moderator))
+        val note = Note(ownerId = "alice", text = "Q3 roadmap")
+    }
+
     @Test
-    fun step13_team_members_can_edit_team_notes() {
+    fun step13_roles() = with(Step13) {
+        assertTrue(acl.canRead(rita, note))
+        assertFalse(acl.canWrite(rita, note))
+        assertTrue(acl.can(ed, Comment, note))
+        assertTrue(acl.canRead(ed, note))
+        assertTrue(acl.canManage(mo, note))
+        assertFalse(acl.can(mo, Publish, note))
+        assertTrue(acl.canWrite(Step13.User("alice"), note))
+    }
+
+    @Test
+    fun step14_team_members_can_edit_team_notes() {
         assertTrue(appAcl.canWrite(bob, roadmap))
         assertFalse(appAcl.canWrite(carol, roadmap))
     }
 
     @Test
-    fun step13_every_resource_type_has_a_policy() {
+    fun step14_every_resource_type_has_a_policy() {
         assertTrue(appAcl.hasPolicyFor(Note::class))
         assertTrue(appAcl.hasPolicyFor(Notebook::class))
         assertTrue(appAcl.hasPolicyFor(Image::class))
@@ -419,7 +457,7 @@ class TutorialExamplesTest {
     }
 
     @Test
-    fun step13_comparing_denials() {
+    fun step14_comparing_denials() {
         assertEquals(
             AccessDecision.Denied(NoMatchingAllowRule(Write, Note::class)),
             appAcl.decide(carol, Write, roadmap),
@@ -427,7 +465,7 @@ class TutorialExamplesTest {
     }
 
     @Test
-    fun step14_putting_it_into_an_application() {
+    fun step15_putting_it_into_an_application() {
         val service = NoteService(step5Acl, mutableMapOf("roadmap" to roadmap, "draft" to draft))
 
         assertEquals(listOf(draft), service.visibleTo(carol))

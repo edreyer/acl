@@ -12,6 +12,7 @@ The format is based on Keep a Changelog, with a simple `Unreleased` section duri
 
 ### Added
 
+- Role-based access control: `aclRoles(User::roles) { role(Editor, Viewer) { grant<Document>(Write) } }` declares a role table with inheritance, `allowByRole(roles)` in a policy allows whatever a subject's roles grant, and `roles.allows(subject, operation, resource)` checks a role inside any rule to add conditions. Roles are your own type (an enum, strings from a database). Declaring a role twice, inheriting from an undeclared role or granting on `Any` throws when the table is built. See the README and the rewritten [roles recipe](docs/recipes/roles-and-permissions.md).
 - Check results are marked `@MustUseReturnValues`. On Kotlin 2.5 and newer, calling `can`, `canRead`, `decide` and the other checks without using the result is a compiler warning, since an ignored check usually means a missing guard.
 - A step-by-step [tutorial](docs/tutorial.md), with every example backed by a test.
 - [Recipes](docs/recipes/README.md) for roles and permissions, multi-tenancy, lists and queries, denials as results, audit logging, permission matrix tests, Spring and Ktor. The framework-neutral ones are backed by tests.

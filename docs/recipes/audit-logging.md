@@ -61,4 +61,4 @@ them defeats the point.
   info, and alert only on unusual volume.
 - `NoPolicyRegistered` or `AmbiguousPolicy`: the catalog is wired wrong for that resource
   type. That's a bug, so log it as an error. A test with `hasPolicyFor` (see the
-  [tutorial](../tutorial.md#13-testing-your-catalog)) keeps it out of production.
+  [tutorial](../tutorial.md#14-testing-your-catalog)) keeps it out of production.

@@ -4,13 +4,11 @@
 
 > Can subject `A` perform operation `X` on resource `B`?
 
-- pure Kotlin, no framework dependencies
-- one policy per resource type, written as a small DSL over your own domain types
-- allow-only rules with default deny
-- built-in `Read`, `Write` and `Manage` operations, plus your own; `Manage` implies `Read` and `Write`
-- denials are values with a reason, not exceptions
+Rules are plain Kotlin over your own types, roles are a few lines, there are no framework dependencies, and anything no rule allows is denied.
 
-## Installation
+## Quick Start
+
+**1. Add the dependency**
 
 ```kotlin
 dependencies {
@@ -18,25 +16,7 @@ dependencies {
 }
 ```
 
-Maven:
-
-```xml
-<dependency>
-    <groupId>io.liquidsoftware</groupId>
-    <artifactId>acl</artifactId>
-    <version>0.5.0</version>
-</dependency>
-```
-
-Requires JDK 17 or newer (0.4.0 required JDK 21; use 0.4.1 or later on JDK 17) and Kotlin 2.3 or newer, since 0.5 is built with Kotlin 2.4.
-
-**New to the library?** The [tutorial](docs/tutorial.md) builds up a full set of rules step by step, from a first catalog to custom operations, type hierarchies and testing.
-
-**Wiring it into an app?** The [recipes](docs/recipes/README.md) cover roles, multi-tenancy, list screens, audit logging, Spring and Ktor.
-
-**Upgrading from 0.3 or 0.4?** Follow the [migration guide](docs/migrating-to-0.5.md).
-
-## Quick Start
+**2. Write rules over your own types**
 
 ```kotlin
 import io.liquidsoftware.acl.AccessDecision
@@ -71,6 +51,69 @@ when (val decision = acl.decide(bob, Read, Book(userId = "alice"))) {
 
 The catalog is typed on the subject, so `acl.canRead("bob", book)` does not compile.
 
+**3. Or grant by role (RBAC)**
+
+Declare what each role may do once, and let a policy allow whatever a user's roles grant. Roles are your own type: an enum, strings from a database, anything with `equals`.
+
+```kotlin
+import io.liquidsoftware.acl.aclRoles
+
+enum class Role { Reader, Librarian, Admin }
+data class Patron(val id: String, val roles: Set<Role>)
+
+val roles = aclRoles(Patron::roles) {
+    role(Role.Reader) { grant<Book>(Read) }
+    role(Role.Librarian, Role.Reader) { grant<Book>(Write) }  // inherits Reader
+    role(Role.Admin, Role.Librarian) { grant<Book>(Manage) }
+}
+
+val library = aclCatalog<Patron> {
+    policy<Book> { allowByRole(roles) }
+}
+
+val rae = Patron("rae", setOf(Role.Reader))
+val lee = Patron("lee", setOf(Role.Librarian))
+
+library.canRead(rae, book)    // true
+library.canWrite(rae, book)   // false
+library.canWrite(lee, book)   // true, Librarian adds Write to what Reader grants
+```
+
+Roles and rules mix freely in one policy; see [Roles](#roles) below.
+
+**Next:** the [tutorial](docs/tutorial.md) builds up a full set of rules step by step. The [recipes](docs/recipes/README.md) cover roles stored in a database, multi-tenancy, list screens, audit logging, Spring and Ktor. Upgrading from 0.3 or 0.4? Follow the [migration guide](docs/migrating-to-0.5.md).
+
+## Installation
+
+Gradle:
+
+```kotlin
+dependencies {
+    implementation("io.liquidsoftware:acl:0.5.0")
+}
+```
+
+Maven:
+
+```xml
+<dependency>
+    <groupId>io.liquidsoftware</groupId>
+    <artifactId>acl</artifactId>
+    <version>0.5.0</version>
+</dependency>
+```
+
+Requires JDK 17 or newer (0.4.0 required JDK 21; use 0.4.1 or later on JDK 17) and Kotlin 2.3 or newer, since 0.5 is built with Kotlin 2.4.
+
+What you get:
+
+- pure Kotlin, no framework dependencies
+- one policy per resource type, written as a small DSL over your own domain types
+- allow-only rules with default deny
+- role tables with inheritance, which mix with attribute rules
+- built-in `Read`, `Write` and `Manage` operations, plus your own; `Manage` implies `Read` and `Write`
+- denials are values with a reason, not exceptions
+
 ## Writing Rules
 
 A rule names one or more operations and a predicate. Use a one-argument lambda (or `it`) when only the subject matters, and a two-argument lambda when the rule depends on the resource too:
@@ -85,6 +128,23 @@ policy<Book> {
 Any matching rule grants access. If no rule matches, the decision is `Denied(NoMatchingAllowRule(operation, resourceType))`. A rule for `Manage` also grants `Read` and `Write`.
 
 Policies can be declared inline with `policy<R> { ... }` or built separately with `aclPolicy<User, Book> { ... }` and added with `register(policy)`, which is useful when a policy lives next to the resource it protects.
+
+## Roles
+
+`aclRoles(Patron::roles)` says how to read a subject's roles. `role(Role.Librarian, Role.Reader)` inherits everything `Reader` grants; a role can inherit from several, and inherited roles must be declared first, so cycles can't be written. A grant covers the type's subtypes, and a `Manage` grant covers `Read` and `Write` but none of your own operations, as in a policy. Declaring a role twice, inheriting from an undeclared role, or granting on `Any` throws when the table is built. A role the table doesn't declare grants nothing.
+
+`allowByRole(roles)` is an ordinary `allow` rule, so it sits beside attribute rules in a policy, and role grants only apply in policies that use it. When a role should only count under a condition, check it inside the rule with `roles.allows`:
+
+```kotlin
+val ownBooksOnly = aclCatalog<Patron> {
+    policy<Book> {
+        allow(Read) { patron, book -> roles.allows(patron, Read, book) }
+        allow(Write) { patron, book -> roles.allows(patron, Write, book) && patron.id == book.userId }
+    }
+}
+```
+
+Don't also add `allowByRole(roles)` to that policy: rules are combined with "or", so it would allow every librarian to write every book. A role table is immutable; to change roles at runtime, build a new table and catalog. The [roles recipe](docs/recipes/roles-and-permissions.md) covers tables loaded from a database, conditions and testing.
 
 ## Custom Operations
 
