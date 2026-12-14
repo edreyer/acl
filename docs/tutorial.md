@@ -16,8 +16,9 @@ Every example here is compiled and run by [`TutorialExamplesTest`](../src/test/k
 10. [A sealed set of operations](#10-a-sealed-set-of-operations)
 11. [Several kinds of subjects](#11-several-kinds-of-subjects)
 12. [Resource hierarchies](#12-resource-hierarchies)
-13. [Testing your catalog](#13-testing-your-catalog)
-14. [Putting it into an application](#14-putting-it-into-an-application)
+13. [Roles](#13-roles)
+14. [Testing your catalog](#14-testing-your-catalog)
+15. [Putting it into an application](#15-putting-it-into-an-application)
 
 ## Setup
 
@@ -457,7 +458,47 @@ Registering `policy<Invoice> { ... }` resolves it, because `Invoice` is more spe
 
 One type is off limits: `policy<Any>` throws when the catalog is built. It would match every resource that has no policy of its own and quietly replace default deny.
 
-## 13. Testing your catalog
+## 13. Roles
+
+So far every rule has been about who owns what. Many apps also have roles: readers can read every note, editors can also edit and comment, moderators manage everything. Declare the roles once with `aclRoles`, and let a policy allow whatever they grant with `allowByRole`. This step uses its own `User` with a set of roles:
+
+```kotlin
+enum class Role { Reader, Editor, Moderator }
+
+data class User(val id: String, val roles: Set<Role> = emptySet())
+
+val roles = aclRoles(User::roles) {
+    role(Role.Reader) { grant<Note>(Read) }
+    role(Role.Editor, Role.Reader) { grant<Note>(Write, Comment) }
+    role(Role.Moderator, Role.Editor) { grant<Note>(Manage) }
+}
+
+val acl = aclCatalog<User> {
+    policy<Note> {
+        allowByRole(roles)
+        allow(Read, Write) { user, note -> user.id == note.ownerId }
+    }
+}
+
+val rita = User("rita", setOf(Role.Reader))
+val ed = User("ed", setOf(Role.Editor))
+val mo = User("mo", setOf(Role.Moderator))
+val note = Note(ownerId = "alice", text = "Q3 roadmap")
+
+acl.canRead(rita, note)           // true
+acl.canWrite(rita, note)          // false
+acl.can(ed, Comment, note)        // true
+acl.canRead(ed, note)             // true, Editor inherits Reader
+acl.canManage(mo, note)           // true
+acl.can(mo, Publish, note)        // false, no role grants Publish
+acl.canWrite(User("alice"), note) // true, the ownership rule still applies
+```
+
+`aclRoles(User::roles)` tells the table how to read a user's roles; the role type is yours, here an enum. `role(Role.Editor, Role.Reader)` inherits everything `Reader` grants, and a role must be declared before anything inherits from it. Grants follow the same rules as policies: a grant on a type covers its subtypes, and `Manage` covers `Read` and `Write` but none of your own operations.
+
+`allowByRole` is just one more `allow` rule, so the ownership rule keeps working beside it. When a role should only count under a condition, say "editors can edit notes of their own team", check the role inside the rule instead: `allow(Write) { user, note -> roles.allows(user, Write, note) && note.teamId in user.teams }`. The [roles recipe](recipes/roles-and-permissions.md) covers that, roles stored in a database, and testing.
+
+## 14. Testing your catalog
 
 Policies are just values, so test them like any other code: build the catalog your app uses and assert what each kind of user may do. Say the app's catalog combines the policies from the earlier steps:
 
@@ -501,7 +542,7 @@ assertEquals(
 
 Configuration mistakes surface when the catalog is built, not on the first check: registering two policies for one type, or a `policy<Any>`, throws from `aclCatalog { }`. A test that just builds your catalog catches them.
 
-## 14. Putting it into an application
+## 15. Putting it into an application
 
 The library has no opinion about frameworks, so the last step is a few lines of your own glue. A typical shape is:
 
@@ -545,6 +586,6 @@ Two things to keep in mind:
 ## Where next
 
 - The [README](../README.md) is the short reference for everything covered here.
-- The [recipes](recipes/README.md) pick up where step 14 stops: roles, tenants, list screens, audit logs, Spring and Ktor.
+- The [recipes](recipes/README.md) pick up where step 15 stops: roles, tenants, list screens, audit logs, Spring and Ktor.
 - [Migrating to 0.5](migrating-to-0.5.md) helps if you have code written against 0.3 or 0.4.
 - [Limitations and future work](limitations-and-future-work.md) lists what the library deliberately doesn't do yet.

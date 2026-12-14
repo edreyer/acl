@@ -36,6 +36,45 @@ class ReadmeExamplesTest {
         assertEquals("No rule allows Read on io.liquidsoftware.acl.Book", message)
     }
 
+    private enum class Role { Reader, Librarian, Admin }
+
+    private data class Patron(val id: String, val roles: Set<Role>)
+
+    private val roles = aclRoles(Patron::roles) {
+        role(Role.Reader) { grant<Book>(Read) }
+        role(Role.Librarian, Role.Reader) { grant<Book>(Write) }
+        role(Role.Admin, Role.Librarian) { grant<Book>(Manage) }
+    }
+
+    @Test
+    fun role_based_access() {
+        val library = aclCatalog<Patron> {
+            policy<Book> { allowByRole(roles) }
+        }
+        val rae = Patron("rae", setOf(Role.Reader))
+        val lee = Patron("lee", setOf(Role.Librarian))
+
+        assertTrue(library.canRead(rae, book))
+        assertFalse(library.canWrite(rae, book))
+        assertTrue(library.canWrite(lee, book))
+        assertTrue(library.canManage(Patron("ada", setOf(Role.Admin)), book))
+    }
+
+    @Test
+    fun role_based_access_with_conditions() {
+        val ownBooksOnly = aclCatalog<Patron> {
+            policy<Book> {
+                allow(Read) { patron, book -> roles.allows(patron, Read, book) }
+                allow(Write) { patron, book -> roles.allows(patron, Write, book) && patron.id == book.userId }
+            }
+        }
+        val lee = Patron("lee", setOf(Role.Librarian))
+
+        assertTrue(ownBooksOnly.canRead(lee, book))
+        assertFalse(ownBooksOnly.canWrite(lee, book))
+        assertTrue(ownBooksOnly.canWrite(lee, Book(userId = "lee")))
+    }
+
     @Test
     fun checking_many_resources() {
         val books = listOf(book, Book(userId = "alice"))

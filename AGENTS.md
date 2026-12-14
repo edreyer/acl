@@ -13,13 +13,14 @@ It should stay small, generic, and easy to understand for users who were not inv
 - One Gradle module, one package: `io.liquidsoftware.acl`.
 - Builds with JDK 21 but targets JDK 17 (bytecode, JDK APIs and Gradle metadata). `testMinimumJdk` runs the tests on 17.
 - Kotlin explicit API mode is on; every public symbol is a deliberate choice.
-- `AclCatalog.kt`, `AclPolicy.kt` and `Operation.kt` are `@file:MustUseReturnValues`, so callers get a warning when they ignore a check's result. Keep new public files that return check results annotated the same way.
+- `AclCatalog.kt`, `AclPolicy.kt`, `AclRoles.kt` and `Operation.kt` are `@file:MustUseReturnValues`, so callers get a warning when they ignore a check's result. Keep new public files that return check results annotated the same way.
 - Every public class and function has KDoc (detekt's `UndocumentedPublicClass`/`UndocumentedPublicFunction` enforce it), since the Dokka output is published.
 - Public API:
   - `aclCatalog<S> { policy<R> { ... }; register(policy) }` returns `AclCatalog<S>`
   - `AclCatalog<S>`: `decide`, `can`, `canRead`, `canWrite`, `canManage`, `forSubject`, `hasPolicyFor`
   - `SubjectAccess<S>`: the same checks with the subject bound
-  - `aclPolicy<S, R> { allow(op, ...) { ... } }` returns `AclPolicy<S, R>`
+  - `aclPolicy<S, R> { allow(op, ...) { ... }; allowByRole(roles) }` returns `AclPolicy<S, R>`
+  - `aclRoles(rolesOf) { role(r, vararg inherits) { grant<R>(op, ...) } }` returns `AclRoles<S, Role>`, a role table with `allows(subject, op, resource)`; the role type is the caller's own
   - `Operation`: an open interface with built-in `Read`, `Write` and `Manage` (which covers `Read` and `Write`, never custom operations); users declare their own as objects
   - `AccessDecision` (`Granted`, `Denied`), `DenialReason` (`NoMatchingAllowRule`, `NoPolicyRegistered`, `AmbiguousPolicy`)
 - Internals: `AclRule`, `AclPolicyRegistry` (routes a resource to the policy for its most specific registered type and caches the result per class).
@@ -30,11 +31,13 @@ It should stay small, generic, and easy to understand for users who were not inv
 
 The library must not know about applications. Do not add:
 
-- user, role, tenant or permission-storage concepts
+- user, tenant or permission-storage concepts
 - persistence, HTTP, controller or workflow abstractions
 - framework dependencies (Spring, Ktor, Arrow, ...) in this module
 
 Subjects, resources and their attributes are the caller's own types. Rules are plain predicates over them.
+
+Roles are the one deliberate exception: `aclRoles` is a small, framework-neutral role table (role to grants, with inheritance) because RBAC is common and easy to get subtly wrong by hand. Keep it that size. The role type, how a subject's roles are stored, and where role tables are loaded from stay the caller's business: no role persistence, admin APIs, catalog-wide role grants or live-reloading tables in the core. Role grants only take effect in policies that opt in with `allowByRole`, so routing and default deny work as they always have.
 
 ### Expected denial is data
 
@@ -65,13 +68,13 @@ Resolving the "current subject" is always adapter logic, never core logic.
 ## Testing Expectations
 
 - Every public behavior has a direct test.
-- `ReadmeExamplesTest` mirrors the README examples and `MigrationGuideExamplesTest` mirrors the 0.5 code in `docs/migrating-to-0.5.md`, and `tutorial.TutorialExamplesTest` mirrors `docs/tutorial.md`, and the tests under `recipes/` mirror the compiled recipes in `docs/recipes/` (one package per recipe). If you change an example in any of these docs, update its test in the same change.
+- `AclRolesTest` covers the role table directly. `ReadmeExamplesTest` mirrors the README examples and `MigrationGuideExamplesTest` mirrors the 0.5 code in `docs/migrating-to-0.5.md`, and `tutorial.TutorialExamplesTest` mirrors `docs/tutorial.md`, and the tests under `recipes/` mirror the compiled recipes in `docs/recipes/` (one package per recipe). If you change an example in any of these docs, update its test in the same change.
 - `api/acl.api` is the checked-in public API. `./gradlew check` fails when the public API changes without it; run `./gradlew updateKotlinAbi` and commit the diff when the change is intended.
 - Run `./gradlew check` (tests, detekt, API check) before pushing; CI runs the same.
 
 ## Documentation
 
-- Keep `README.md` focused on users: install, quick start, rules, collections, type hierarchies, behavior.
+- Keep `README.md` focused on users: a quick start at the top (rules and roles), install, rules, roles, collections, type hierarchies, behavior.
 - Release mechanics live in `RELEASING.md`.
 - Record user-visible changes in `CHANGELOG.md` under `Unreleased`, with a `Breaking Changes` section when callers must change code.
 - Known limitations and ideas live in `docs/limitations-and-future-work.md`.
