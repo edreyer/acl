@@ -76,6 +76,8 @@ To upload and validate without releasing, for example to try a tooling change, p
 
 To inspect the signed bundle without uploading anything, run `./gradlew nmcpZipAggregation` and look at `build/nmcp/zip/aggregation.zip`.
 
+Maven Central limits each organization's monthly file count, release size and release count (see `https://central.sonatype.com/publishing/usage`). Central requires only `.md5` and `.sha1` checksums, so `gradle.properties` turns off Gradle's optional `.sha256` and `.sha512` checksum files. To see how many files a release adds, run `unzip -l build/nmcp/zip/aggregation.zip | tail -1` (its total also counts the zip's four directory entries).
+
 ## What Gets Published
 
 The current project publishes a single `acl` artifact under `io.liquidsoftware`.

@@ -48,6 +48,14 @@ java {
 tasks.register<Jar>("javadocJar") {
   archiveClassifier.set("javadoc")
   from(tasks.named("dokkaGeneratePublicationJavadoc"))
+  // Dokka bundles copies of jQuery that no generated page loads; keep them out of the published jar.
+  exclude(
+    "jquery/external/**",
+    "jquery/jquery-ui.min.js",
+    "jquery/jquery-ui.min.css",
+    "jquery/jquery-ui.structure.css",
+    "jquery/jquery-ui.structure.min.css",
+  )
 }
 
 tasks.check {
