@@ -90,7 +90,7 @@ publishing {
 
       pom {
         name.set("acl")
-        description.set("A Kotlin ACL library for answering whether subject A can access resource B.")
+        description.set("Authorization for Kotlin: type-safe rules for who may do what.")
         url.set("https://github.com/edreyer/acl")
 
         licenses {

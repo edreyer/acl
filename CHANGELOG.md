@@ -1,8 +1,6 @@
 # Changelog
 
-All notable changes to this project will be documented in this file.
-
-The format is based on Keep a Changelog, with a simple `Unreleased` section during active development.
+What changed in each release. To upgrade, read "Breaking Changes" for every version after yours.
 
 ## [Unreleased]
 
@@ -27,6 +25,10 @@ The format is based on Keep a Changelog, with a simple `Unreleased` section duri
 - Roles can depend on the resource, such as a role per project or tenant: `allowByRole(roles) { user, doc -> user.rolesIn(doc.projectId) }`.
 - `ifDenied` guards an action: `acl.decide(user, Write, note).ifDenied { throw Forbidden(it.message) }`. Its block gets the `DenialReason` and has to throw or return, so code after the check can't run when access was denied.
 
+### Documentation
+
+- A shorter README and tutorial, and one page of recipes in place of eight. The migration guide from 0.3 to 0.5 stays available [at v0.6.0](https://github.com/edreyer/acl/blob/v0.6.0/docs/migrating-to-0.5.md).
+
 ## [0.6.0] - 2026-12-14
 
 No breaking API changes. Upgrading from 0.5 needs only the Kotlin version below, and may surface new compiler warnings where a check result is ignored.
@@ -37,14 +39,14 @@ No breaking API changes. Upgrading from 0.5 needs only the Kotlin version below,
 
 ### Added
 
-- Role-based access control: `aclRoles(User::roles) { role(Editor, Viewer) { grant<Document>(Write) } }` declares a role table with inheritance, `allowByRole(roles)` in a policy allows whatever a subject's roles grant, and `roles.allows(subject, operation, resource)` checks a role inside any rule to add conditions. Roles are your own type (an enum, strings from a database). Declaring a role twice, inheriting from an undeclared role or granting on `Any` throws when the table is built. See the README and the rewritten [roles recipe](docs/recipes/roles-and-permissions.md).
+- Role-based access control: `aclRoles(User::roles) { role(Editor, Viewer) { grant<Document>(Write) } }` declares a role table with inheritance, `allowByRole(roles)` in a policy allows whatever a subject's roles grant, and `roles.allows(subject, operation, resource)` checks a role inside any rule to add conditions. Roles are your own type (an enum, strings from a database). Declaring a role twice, inheriting from an undeclared role or granting on `Any` throws when the table is built. See the README and the rewritten [roles recipe](https://github.com/edreyer/acl/blob/v0.6.0/docs/recipes/roles-and-permissions.md).
 - Check results are marked `@MustUseReturnValues`. On Kotlin 2.5 and newer, calling `can`, `canRead`, `decide` and the other checks without using the result is a compiler warning, since an ignored check usually means a missing guard. Code that called a check only for its side effects, or discarded the result on purpose, will see new warnings after upgrading; use the result, or write `val _ = check(...)` where discarding it is intended. Builds with `allWarningsAsErrors` will fail until those call sites are fixed.
-- A step-by-step [tutorial](docs/tutorial.md), with every example backed by a test.
-- [Recipes](docs/recipes/README.md) for roles and permissions, multi-tenancy, lists and queries, denials as results, audit logging, permission matrix tests, Spring and Ktor. The framework-neutral ones are backed by tests.
+- A step-by-step [tutorial](https://github.com/edreyer/acl/blob/v0.6.0/docs/tutorial.md), with every example backed by a test.
+- [Recipes](https://github.com/edreyer/acl/blob/v0.6.0/docs/recipes/README.md) for roles and permissions, multi-tenancy, lists and queries, denials as results, audit logging, permission matrix tests, Spring and Ktor. The framework-neutral ones are backed by tests.
 
 ## [0.5.0] - 2026-10-20
 
-See [the migration guide](docs/migrating-to-0.5.md) for before-and-after upgrade examples from 0.3 or 0.4.
+See [the migration guide](https://github.com/edreyer/acl/blob/v0.6.0/docs/migrating-to-0.5.md) for before-and-after upgrade examples from 0.3 or 0.4.
 
 ### Breaking Changes
 
@@ -105,7 +107,7 @@ See [the migration guide](docs/migrating-to-0.5.md) for before-and-after upgrade
 
 ### Breaking Changes
 
-See [the migration guide](docs/migrating-to-0.5.md) for step-by-step upgrade instructions.
+See [the migration guide](https://github.com/edreyer/acl/blob/v0.6.0/docs/migrating-to-0.5.md) for step-by-step upgrade instructions.
 
 - All public types moved to the single package `io.liquidsoftware.acl`. The `catalog`, `decision` and `policy` subpackages are gone.
 - `aclCatalog { policy<User, Book> { ... } }` is now `aclCatalog<User> { policy<Book> { ... } }`.
