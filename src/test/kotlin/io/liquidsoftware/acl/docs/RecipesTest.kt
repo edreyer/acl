@@ -7,9 +7,11 @@ import io.liquidsoftware.acl.Operation
 import io.liquidsoftware.acl.Operation.Manage
 import io.liquidsoftware.acl.Operation.Read
 import io.liquidsoftware.acl.Operation.Write
+import io.liquidsoftware.acl.SubjectAccess
 import io.liquidsoftware.acl.aclCatalog
 import io.liquidsoftware.acl.aclPolicy
 import io.liquidsoftware.acl.aclRoles
+import io.liquidsoftware.acl.docs.Permit.Companion.permit
 import io.liquidsoftware.acl.ifDenied
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -26,6 +28,18 @@ private val notePolicy = aclPolicy<User, Note> {
 }
 
 private val noteAcl = aclCatalog<User> { register(notePolicy) }
+
+private class Forbidden(message: String) : RuntimeException(message)
+
+private class Permit<out O : Operation, out R : Any> private constructor(val resource: R) {
+    companion object {
+        context(access: SubjectAccess<User>)
+        fun <O : Operation, R : Any> permit(operation: O, resource: R): Permit<O, R> {
+            access.decide(operation, resource).ifDenied { throw Forbidden(it.message) }
+            return Permit(resource)
+        }
+    }
+}
 
 private val ann = User("ann")
 private val bob = User("bob")
@@ -283,6 +297,21 @@ class AppRecipesTest {
         decideAndRecord(ann, Write, Note("ann", "a1")).ifDenied { error(it.message) }
         assertFalse(decideAndRecord(bob, Write, Note("ann", "a1")).granted)
         assertEquals(listOf("ann Write a1 true", "bob Write a1 false"), audit)
+    }
+
+    private fun edit(note: Permit<Write, Note>, text: String): Note =
+        note.resource.copy(text = text)
+
+    @Test
+    fun checks_outside_the_method() {
+        val note = Note("ann")
+
+        context(noteAcl.forSubject(ann)) {
+            assertEquals("hi", edit(permit(Write, note), "hi").text)
+        }
+        context(noteAcl.forSubject(bob)) {
+            assertFailsWith<Forbidden> { edit(permit(Write, note), "hi") }
+        }
     }
 
     private enum class NoteOp : Operation { Share }

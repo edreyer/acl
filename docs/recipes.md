@@ -17,6 +17,7 @@ Short answers to common problems. New to the library? Start with the [tutorial](
 **In your app**
 [Lists from a database](#lists-from-a-database) ·
 [404 or 403](#404-or-403) ·
+[Checks outside the method](#checks-outside-the-method) ·
 [Audit log](#audit-log) ·
 [Testing every combination](#testing-every-combination) ·
 [Spring](#spring) ·
@@ -231,6 +232,40 @@ fun edit(user: User, id: String, text: String): EditResult {
 ```
 
 Keep `reason.message` for your logs. It contains your class names.
+
+## Checks outside the method
+
+To keep checks out of your business code, have a method ask for a `Permit` instead of a note. The only way to get one is to pass the check:
+
+```kotlin
+class Forbidden(message: String) : RuntimeException(message)
+
+class Permit<out O : Operation, out R : Any> private constructor(val resource: R) {
+    companion object {
+        context(access: SubjectAccess<User>)
+        fun <O : Operation, R : Any> permit(operation: O, resource: R): Permit<O, R> {
+            access.decide(operation, resource).ifDenied { throw Forbidden(it.message) }
+            return Permit(resource)
+        }
+    }
+}
+
+fun edit(note: Permit<Write, Note>, text: String): Note =
+    note.resource.copy(text = text)
+```
+
+The user is a [context parameter](https://kotlinlang.org/docs/context-parameters.html), so you name them once, where the request comes in:
+
+```kotlin
+// import Permit.Companion.permit
+context(acl.forSubject(user)) {
+    edit(permit(Write, note), "Hello")
+}
+```
+
+Passing a plain note, or a permit for `Read`, doesn't compile.
+
+A permit covers only the note inside it, so use `note.resource`. Get it just before you need it, because it isn't checked again. Declare your own operations as `data object`s here, since Kotlin can't use an enum entry as a type.
 
 ## Audit log
 
