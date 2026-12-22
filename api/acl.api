@@ -60,6 +60,10 @@ public final class io/liquidsoftware/acl/AclPolicyBuilder {
 	public final fun build (Lkotlin/reflect/KClass;)Lio/liquidsoftware/acl/AclPolicy;
 }
 
+public final class io/liquidsoftware/acl/AclPolicyKt {
+	public static final fun requireNoTypeArguments (Lkotlin/reflect/KClass;Lkotlin/reflect/KType;)Lkotlin/reflect/KClass;
+}
+
 public final class io/liquidsoftware/acl/AclRoleBuilder {
 	public final fun grant (Lkotlin/reflect/KClass;Ljava/util/List;)V
 	public final fun inherits (Ljava/lang/Object;[Ljava/lang/Object;)V

@@ -71,8 +71,8 @@ public class SubjectAccess<S : Any> internal constructor(
 }
 
 /**
- * Collects the policies of a catalog. Registering two policies for one resource type, or a policy for `Any`,
- * throws while the catalog is built.
+ * Collects the policies of a catalog. Registering two policies for one resource type, or a policy for `Any` or for a
+ * type with type arguments such as `Page<Memo>`, throws while the catalog is built.
  */
 @AclDsl
 public class AclCatalogBuilder<S : Any> internal constructor() {

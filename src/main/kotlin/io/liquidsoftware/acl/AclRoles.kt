@@ -3,6 +3,7 @@
 package io.liquidsoftware.acl
 
 import kotlin.reflect.KClass
+import kotlin.reflect.typeOf
 
 /**
  * A role table: which operations each [Role] grants on which resource types. Build one with [aclRoles], and use it in
@@ -28,7 +29,7 @@ public class AclRoles<Role : Any> internal constructor(
 
 /**
  * Declares the roles of an [AclRoles] table. Declaring a role twice, inheriting from a role not declared above, or
- * granting on `Any` throws while the table is built.
+ * granting on `Any` or on a type with type arguments throws while the table is built.
  */
 @AclDsl
 public class AclRolesBuilder<Role : Any> internal constructor() {
@@ -60,7 +61,7 @@ public class AclRoleBuilder<Role : Any> internal constructor(
 
     /** Grants [operation] (and any [more] operations) on resources of type [R] and its subtypes. */
     public inline fun <reified R : Any> grant(operation: Operation, vararg more: Operation) {
-        grant(R::class, listOf(operation, *more))
+        grant(R::class.requireNoTypeArguments(typeOf<R>()), listOf(operation, *more))
     }
 
     @PublishedApi

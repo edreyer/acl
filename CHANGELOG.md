@@ -20,6 +20,8 @@ The format is based on Keep a Changelog, with a simple `Unreleased` section duri
 
   `role(Viewer, Editor) { ... }` read as "both roles", but made `Viewer` inherit everything `Editor` grants.
 
+- A policy or grant on a type with type arguments, such as `policy<List<Memo>>` or `grant<Page<Memo>>`, throws when the catalog or role table is built. Type arguments are erased at run time, so it applied to every `List` or `Page`. Use `Page<*>`, or declare a type of your own.
+
 ### Added
 
 - Roles can depend on the resource, such as a role per project or tenant: `allowByRole(roles) { user, doc -> user.rolesIn(doc.projectId) }`.

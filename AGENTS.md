@@ -43,7 +43,7 @@ Roles are the one deliberate exception: `aclRoles` is a small, framework-neutral
 
 A denied check returns `false` or `AccessDecision.Denied(reason)`. Do not use exceptions for normal denial.
 
-Exceptions are only for programmer or configuration errors caught while building the catalog, such as registering two policies for one type or a `policy<Any>`. The library never throws at check time: problems it finds then, such as ambiguous routing, are denials. Exceptions thrown by callers' rules propagate unchanged; don't catch them, since that would hide bugs.
+Exceptions are only for programmer or configuration errors caught while building the catalog, such as registering two policies for one type, a `policy<Any>`, or a type with type arguments (`policy<Page<Memo>>`). The library never throws at check time: problems it finds then, such as ambiguous routing, are denials. Exceptions thrown by callers' rules propagate unchanged; don't catch them, since that would hide bugs.
 
 ### Let the compiler do the work
 
