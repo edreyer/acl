@@ -93,4 +93,16 @@ class CustomOperationTest {
         assertTrue(access.canWrite(invoice))
         assertFalse(access.canManage(invoice))
     }
+
+    private enum class InvoiceOp : Operation { Pay, Void }
+
+    @Test
+    fun operations_can_be_an_enum() {
+        val enumAcl = aclCatalog<User> {
+            policy<Invoice> { allow(InvoiceOp.Pay) { user, invoice -> user.id == invoice.ownerId } }
+        }
+
+        assertEquals(listOf(InvoiceOp.Pay), InvoiceOp.entries.filter { enumAcl.can(bob, it, invoice) })
+        assertFalse(enumAcl.can(bob, InvoiceOp.Void, invoice))
+    }
 }
