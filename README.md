@@ -49,6 +49,15 @@ when (val decision = acl.decide(bob, Read, Book(userId = "alice"))) {
 }
 ```
 
+To guard an action, use `ifDenied`. Its block has to throw or return, so the code after it only runs when access was granted:
+
+```kotlin
+fun rename(user: User, book: Book, title: String) {
+    acl.decide(user, Write, book).ifDenied { throw ForbiddenException(it.message) }  // your own exception
+    // rename the book
+}
+```
+
 The catalog is typed on the subject, so `acl.canRead("bob", book)` does not compile.
 
 **3. Or grant by role (RBAC)**

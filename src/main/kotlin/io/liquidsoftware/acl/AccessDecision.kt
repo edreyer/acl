@@ -15,3 +15,17 @@ public sealed interface AccessDecision {
         override val granted: Boolean = false
     }
 }
+
+/**
+ * Leaves the calling code when access was denied. [leave] gets the reason and must throw, return, or skip to the next
+ * item, so the code after the check runs only when access was granted:
+ *
+ * ```kotlin
+ * acl.decide(user, Write, note).ifDenied { throw Forbidden(it.message) }
+ * ```
+ *
+ * A block that only logs doesn't compile, because the code after it would still run.
+ */
+public inline fun AccessDecision.ifDenied(leave: (DenialReason) -> Nothing) {
+    if (this is AccessDecision.Denied) leave(reason)
+}
