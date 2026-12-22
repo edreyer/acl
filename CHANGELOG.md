@@ -4,10 +4,6 @@ What changed in each release. To upgrade, read "Breaking Changes" and "Changed" 
 
 ## [Unreleased]
 
-### Added
-
-- `AclRoles.resourceTypes` lists the types a role table grants on, so a test can catch a grant that no policy uses. See [Testing every grant](docs/recipes.md#testing-every-grant).
-
 ## [0.7.0] - 2026-12-22
 
 If you don't use roles, or generic types as resources, there is nothing to change.
@@ -32,6 +28,7 @@ If you don't use roles, or generic types as resources, there is nothing to chang
 
 - Roles can depend on the resource, such as a role per project or tenant: `allowByRole(roles) { user, doc -> user.rolesIn(doc.projectId) }`.
 - `ifDenied` guards an action: `acl.decide(user, Write, note).ifDenied { throw Forbidden(it.message) }`. Its block gets the `DenialReason` and has to throw or return, so code after the check can't run when access was denied.
+- `AclRoles.resourceTypes` lists the types a role table grants on, so a test can catch a grant that no policy uses. See [Testing every grant](docs/recipes.md#testing-every-grant).
 
 ### Documentation
 
