@@ -22,7 +22,7 @@ It should stay small, generic, and easy to understand for users who were not inv
   - `aclPolicy<S, R> { allow(op, ...) { ... }; allowByRole(roles) { user, resource -> rolesOf(...) } }` returns `AclPolicy<S, R>`
   - `aclRoles<Role> { role(r) { inherits(parent, ...); grant<R>(op, ...) } }` returns `AclRoles<Role>`, a role table with `allows(held, op, resource)`; the role type is the caller's own, and each policy says which roles a subject has for a resource
   - `Operation`: an open interface with built-in `Read`, `Write` and `Manage` (which covers `Read` and `Write`, never custom operations); users declare their own as objects
-  - `AccessDecision` (`Granted`, `Denied`), `DenialReason` (`NoMatchingAllowRule`, `NoPolicyRegistered`, `AmbiguousPolicy`)
+  - `AccessDecision` (`Granted`, `Denied`) with the `ifDenied` guard, `DenialReason` (`NoMatchingAllowRule`, `NoPolicyRegistered`, `AmbiguousPolicy`)
 - Internals: `AclRule`, `AclPolicyRegistry` (routes a resource to the policy for its most specific registered type and caches the result per class).
 
 ## Design Rules

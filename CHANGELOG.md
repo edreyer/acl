@@ -23,6 +23,7 @@ The format is based on Keep a Changelog, with a simple `Unreleased` section duri
 ### Added
 
 - Roles can depend on the resource, such as a role per project or tenant: `allowByRole(roles) { user, doc -> user.rolesIn(doc.projectId) }`.
+- `ifDenied` guards an action: `acl.decide(user, Write, note).ifDenied { throw Forbidden(it.message) }`. Its block gets the `DenialReason` and has to throw or return, so code after the check can't run when access was denied.
 
 ## [0.6.0] - 2026-12-14
 
