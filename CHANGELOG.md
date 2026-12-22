@@ -28,6 +28,7 @@ What changed in each release. To upgrade, read "Breaking Changes" for every vers
 ### Documentation
 
 - A shorter README and tutorial, and one page of recipes in place of eight. The migration guide from 0.3 to 0.5 stays available [at v0.6.0](https://github.com/edreyer/acl/blob/v0.6.0/docs/migrating-to-0.5.md).
+- A recipe that moves checks out of your methods, using context parameters: [Checks outside the method](docs/recipes.md#checks-outside-the-method).
 
 ## [0.6.0] - 2026-12-14
 
