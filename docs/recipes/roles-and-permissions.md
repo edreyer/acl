@@ -19,20 +19,25 @@ data class Report(val id: String)
 
 data object Publish : Operation
 
-val roles = aclRoles(User::roles) {
+val roles = aclRoles<Role> {
     role(Role.Viewer) {
         grant<Document>(Read)
         grant<Report>(Read)
     }
-    role(Role.Editor, Role.Viewer) { grant<Document>(Write) }
+    role(Role.Editor) {
+        inherits(Role.Viewer)
+        grant<Document>(Write)
+    }
     role(Role.Publisher) { grant<Document>(Publish) }
-    role(Role.Admin, Role.Editor, Role.Publisher) { grant<Document>(Manage) }
+    role(Role.Admin) {
+        inherits(Role.Editor, Role.Publisher)
+        grant<Document>(Manage)
+    }
     role(Role.Analyst) { grant<Report>(Manage) }
 }
 ```
 
-`aclRoles(User::roles)` tells the table how to read a user's roles. `role(Role.Editor, Role.Viewer)`
-declares `Editor` and makes it inherit everything `Viewer` grants; a role can inherit from
+`inherits(Role.Viewer)` gives `Editor` everything `Viewer` grants; a role can inherit from
 several, and inherited roles must be declared above it, so a cycle can't be written.
 A grant on a type covers its subtypes, and `Manage` covers `Read` and `Write` but not
 `Publish`, the same as in a policy.
@@ -44,8 +49,8 @@ declared yet, or granting on `Any` throws.
 
 ```kotlin
 val acl = aclCatalog<User> {
-    policy<Document> { allowByRole(roles) }
-    policy<Report> { allowByRole(roles) }
+    policy<Document> { allowByRole(roles) { it.roles } }
+    policy<Report> { allowByRole(roles) { it.roles } }
 }
 
 val vic = User("vic", "red", setOf(Role.Viewer))
@@ -65,22 +70,23 @@ acl.canRead(ana, doc)        // false, analysts only see reports
 acl.canWrite(ana, report)    // true, Manage covers Write
 ```
 
-`allowByRole(roles)` is one more `allow` rule: it allows whatever the user's roles grant on
-the resource. Anything the table doesn't grant is denied as usual, with
+`allowByRole(roles) { it.roles }` is one more `allow` rule: it allows whatever the user's roles
+grant on the resource. When a user has different roles in different projects or tenants, use
+the two-argument form; see [Multi-tenancy](multi-tenancy.md#a-role-per-tenant). Anything the table doesn't grant is denied as usual, with
 `NoMatchingAllowRule`. A resource still needs a policy to be checked at all, so a grant on
 a type with no policy grants nothing.
 
 ## Add conditions
 
 Roles say what someone may do; attributes say where. "Editors write documents, but only
-their own team's" needs both. `roles.allows(user, operation, resource)` is a plain check you
+their own team's" needs both. `roles.allows(user.roles, operation, resource)` is a plain check you
 can use in any rule:
 
 ```kotlin
 val teamAcl = aclCatalog<User> {
     policy<Document> {
-        allow(Read) { user, doc -> roles.allows(user, Read, doc) }
-        allow(Write) { user, doc -> roles.allows(user, Write, doc) && user.teamId == doc.teamId }
+        allow(Read) { user, doc -> roles.allows(user.roles, Read, doc) }
+        allow(Write) { user, doc -> roles.allows(user.roles, Write, doc) && user.teamId == doc.teamId }
     }
 }
 
@@ -91,7 +97,7 @@ teamAcl.canWrite(pia, Document("doc-2", teamId = "blue"))  // true
 ```
 
 Here the policy doesn't use `allowByRole`: rules are combined with "or", so
-`allowByRole(roles)` would let every editor write to every team's documents and the team
+`allowByRole(roles) { it.roles }` would let every editor write to every team's documents and the team
 condition would never matter. When an operation needs a condition, check the role in the
 rule that adds the condition.
 
@@ -111,7 +117,7 @@ val rows = mapOf(
     "publisher" to listOf("document:read", "document:publish"),
 )
 
-fun loadRoles(rows: Map<String, List<String>>) = aclRoles(Member::roles) {
+fun loadRoles(rows: Map<String, List<String>>) = aclRoles<String> {
     for ((name, grants) in rows) {
         role(name) {
             for (text in grants) {
@@ -127,8 +133,8 @@ fun loadRoles(rows: Map<String, List<String>>) = aclRoles(Member::roles) {
     }
 }
 
-fun catalogFor(roles: AclRoles<Member, String>) = aclCatalog<Member> {
-    policy<Document> { allowByRole(roles) }
+fun catalogFor(roles: AclRoles<String>) = aclCatalog<Member> {
+    policy<Document> { allowByRole(roles) { it.roles } }
 }
 
 val memberAcl = catalogFor(loadRoles(rows))
@@ -151,8 +157,8 @@ Tests build a user with exactly the roles they need. To test a policy without th
 table, build a table with only the grant under test:
 
 ```kotlin
-val publishOnly = aclRoles(User::roles) { role(Role.Publisher) { grant<Document>(Publish) } }
-val publishAcl = aclCatalog<User> { policy<Document> { allowByRole(publishOnly) } }
+val publishOnly = aclRoles<Role> { role(Role.Publisher) { grant<Document>(Publish) } }
+val publishAcl = aclCatalog<User> { policy<Document> { allowByRole(publishOnly) { it.roles } } }
 
 publishAcl.can(User("p", "red", setOf(Role.Publisher)), Publish, doc)  // true
 publishAcl.canRead(User("p", "red", setOf(Role.Publisher)), doc)      // false

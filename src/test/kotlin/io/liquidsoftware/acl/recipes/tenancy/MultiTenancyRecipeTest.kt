@@ -4,6 +4,7 @@ import io.liquidsoftware.acl.Operation.Manage
 import io.liquidsoftware.acl.Operation.Read
 import io.liquidsoftware.acl.Operation.Write
 import io.liquidsoftware.acl.aclCatalog
+import io.liquidsoftware.acl.aclRoles
 import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -33,6 +34,24 @@ private val acl = aclCatalog<User> {
     }
 }
 
+private enum class Role { Viewer, Editor }
+
+private data class Member(val id: String, val rolesByTenant: Map<String, Set<Role>>) {
+    fun rolesIn(tenantId: String): Set<Role> = rolesByTenant[tenantId].orEmpty()
+}
+
+private val roles = aclRoles<Role> {
+    role(Role.Viewer) { grant<Project>(Read) }
+    role(Role.Editor) {
+        inherits(Role.Viewer)
+        grant<Project>(Write)
+    }
+}
+
+private val memberAcl = aclCatalog<Member> {
+    policy<Project> { allowByRole(roles) { member, project -> member.rolesIn(project.tenantId) } }
+}
+
 class MultiTenancyRecipeTest {
     private val ann = User("ann", tenantId = "acme")
     private val acmeAdmin = User("root", tenantId = "acme", isTenantAdmin = true)
@@ -59,6 +78,15 @@ class MultiTenancyRecipeTest {
                 assertFalse(acl.can(outsider, operation, resource), "$operation on $resource")
             }
         }
+    }
+
+    @Test
+    fun a_role_applies_only_in_its_tenant() {
+        val eve = Member("eve", mapOf("acme" to setOf(Role.Editor), "globex" to setOf(Role.Viewer)))
+
+        assertTrue(memberAcl.canWrite(eve, Project(tenantId = "acme", ownerId = "ann")))
+        assertFalse(memberAcl.canWrite(eve, Project(tenantId = "globex", ownerId = "bo")))
+        assertFalse(memberAcl.canRead(eve, Project(tenantId = "initech", ownerId = "cy")))
     }
 
     @Test

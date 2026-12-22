@@ -6,6 +6,24 @@ The format is based on Keep a Changelog, with a simple `Unreleased` section duri
 
 ## [Unreleased]
 
+### Breaking Changes
+
+- Role tables no longer read roles from the subject, and inheritance is spelled out. The table says what each role may do, and each policy says which roles count. Every old call fails to compile until it is updated:
+
+  | 0.6 | 0.7 |
+  | --- | --- |
+  | `aclRoles(User::roles) { ... }` | `aclRoles<Role> { ... }` |
+  | `role(Editor, Viewer) { grant<Doc>(Write) }` | `role(Editor) { inherits(Viewer); grant<Doc>(Write) }` |
+  | `allowByRole(roles)` | `allowByRole(roles) { it.roles }` |
+  | `roles.allows(user, Write, doc)` | `roles.allows(user.roles, Write, doc)` |
+  | `AclRoles<User, Role>` | `AclRoles<Role>` |
+
+  `role(Viewer, Editor) { ... }` read as "both roles", but made `Viewer` inherit everything `Editor` grants.
+
+### Added
+
+- Roles can depend on the resource, such as a role per project or tenant: `allowByRole(roles) { user, doc -> user.rolesIn(doc.projectId) }`.
+
 ## [0.6.0] - 2026-12-14
 
 No breaking API changes. Upgrading from 0.5 needs only the Kotlin version below, and may surface new compiler warnings where a check result is ignored.

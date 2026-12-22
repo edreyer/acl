@@ -25,26 +25,32 @@ private data class Report(val id: String)
 
 private data object Publish : Operation
 
-private val roles = aclRoles(User::roles) {
+private val roles = aclRoles<Role> {
     role(Role.Viewer) {
         grant<Document>(Read)
         grant<Report>(Read)
     }
-    role(Role.Editor, Role.Viewer) { grant<Document>(Write) }
+    role(Role.Editor) {
+        inherits(Role.Viewer)
+        grant<Document>(Write)
+    }
     role(Role.Publisher) { grant<Document>(Publish) }
-    role(Role.Admin, Role.Editor, Role.Publisher) { grant<Document>(Manage) }
+    role(Role.Admin) {
+        inherits(Role.Editor, Role.Publisher)
+        grant<Document>(Manage)
+    }
     role(Role.Analyst) { grant<Report>(Manage) }
 }
 
 private val acl = aclCatalog<User> {
-    policy<Document> { allowByRole(roles) }
-    policy<Report> { allowByRole(roles) }
+    policy<Document> { allowByRole(roles) { it.roles } }
+    policy<Report> { allowByRole(roles) { it.roles } }
 }
 
 private val teamAcl = aclCatalog<User> {
     policy<Document> {
-        allow(Read) { user, doc -> roles.allows(user, Read, doc) }
-        allow(Write) { user, doc -> roles.allows(user, Write, doc) && user.teamId == doc.teamId }
+        allow(Read) { user, doc -> roles.allows(user.roles, Read, doc) }
+        allow(Write) { user, doc -> roles.allows(user.roles, Write, doc) && user.teamId == doc.teamId }
     }
 }
 
@@ -57,7 +63,7 @@ private val rows = mapOf(
     "publisher" to listOf("document:read", "document:publish"),
 )
 
-private fun loadRoles(rows: Map<String, List<String>>) = aclRoles(Member::roles) {
+private fun loadRoles(rows: Map<String, List<String>>) = aclRoles<String> {
     for ((name, grants) in rows) {
         role(name) {
             for (text in grants) {
@@ -73,8 +79,8 @@ private fun loadRoles(rows: Map<String, List<String>>) = aclRoles(Member::roles)
     }
 }
 
-private fun catalogFor(roles: AclRoles<Member, String>) = aclCatalog<Member> {
-    policy<Document> { allowByRole(roles) }
+private fun catalogFor(roles: AclRoles<String>) = aclCatalog<Member> {
+    policy<Document> { allowByRole(roles) { it.roles } }
 }
 
 class RolesAndPermissionsRecipeTest {
@@ -122,8 +128,8 @@ class RolesAndPermissionsRecipeTest {
 
     @Test
     fun tests_build_a_table_with_only_the_grant_under_test() {
-        val publishOnly = aclRoles(User::roles) { role(Role.Publisher) { grant<Document>(Publish) } }
-        val publishAcl = aclCatalog<User> { policy<Document> { allowByRole(publishOnly) } }
+        val publishOnly = aclRoles<Role> { role(Role.Publisher) { grant<Document>(Publish) } }
+        val publishAcl = aclCatalog<User> { policy<Document> { allowByRole(publishOnly) { it.roles } } }
 
         assertTrue(publishAcl.can(User("p", "red", setOf(Role.Publisher)), Publish, doc))
         assertFalse(publishAcl.canRead(User("p", "red", setOf(Role.Publisher)), doc))

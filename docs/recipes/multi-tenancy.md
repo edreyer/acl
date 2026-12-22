@@ -71,6 +71,37 @@ The outsider shares an id with a real owner and is an admin, so the only thing t
 deny them is the tenant check. Add a sample, and any custom operations, whenever you add
 a policy.
 
+## A role per tenant
+
+When people have a role in each tenant, let the policy pick the roles for the resource's
+tenant. Someone with no role there gets nothing, so the tenant check is built in:
+
+```kotlin
+enum class Role { Viewer, Editor }
+
+data class Member(val id: String, val rolesByTenant: Map<String, Set<Role>>) {
+    fun rolesIn(tenantId: String): Set<Role> = rolesByTenant[tenantId].orEmpty()
+}
+
+val roles = aclRoles<Role> {
+    role(Role.Viewer) { grant<Project>(Read) }
+    role(Role.Editor) {
+        inherits(Role.Viewer)
+        grant<Project>(Write)
+    }
+}
+
+val memberAcl = aclCatalog<Member> {
+    policy<Project> { allowByRole(roles) { member, project -> member.rolesIn(project.tenantId) } }
+}
+
+val eve = Member("eve", mapOf("acme" to setOf(Role.Editor), "globex" to setOf(Role.Viewer)))
+
+memberAcl.canWrite(eve, Project(tenantId = "acme", ownerId = "ann"))    // true
+memberAcl.canWrite(eve, Project(tenantId = "globex", ownerId = "bo"))   // false, only a viewer there
+memberAcl.canRead(eve, Project(tenantId = "initech", ownerId = "cy"))   // false, no role there
+```
+
 ## Why not a `policy<TenantOwned>`?
 
 It looks like a place to put the tenant check once, but policies don't stack. A resource
