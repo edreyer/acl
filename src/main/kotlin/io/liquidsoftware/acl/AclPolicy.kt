@@ -5,6 +5,8 @@ package io.liquidsoftware.acl
 import io.liquidsoftware.acl.AccessDecision.Denied
 import io.liquidsoftware.acl.AccessDecision.Granted
 import kotlin.reflect.KClass
+import kotlin.reflect.KType
+import kotlin.reflect.typeOf
 
 /** Marks the catalog and policy builders, so code inside a `policy { }` block can't implicitly call the enclosing catalog builder. */
 @DslMarker
@@ -66,6 +68,8 @@ public class AclPolicyBuilder<S : Any, R : Any> @PublishedApi internal construct
  * Builds the policy for resources of type [R] (and its subtypes without their own policy), for subjects of type
  * [S]. Register it in a catalog with [AclCatalogBuilder.register].
  *
+ * Type arguments are erased at run time, so `aclPolicy<User, Page<Memo>>` throws. Use `Page<*>` or a type of your own.
+ *
  * ```kotlin
  * val bookPolicy = aclPolicy<User, Book> {
  *     allow(Read, Write) { user, book -> user.id == book.userId }
@@ -74,4 +78,14 @@ public class AclPolicyBuilder<S : Any, R : Any> @PublishedApi internal construct
  */
 public inline fun <S : Any, reified R : Any> aclPolicy(
     noinline block: AclPolicyBuilder<S, R>.() -> Unit,
-): AclPolicy<S, R> = AclPolicyBuilder<S, R>().apply(block).build(R::class)
+): AclPolicy<S, R> = AclPolicyBuilder<S, R>().apply(block).build(R::class.requireNoTypeArguments(typeOf<R>()))
+
+/** Rejects a resource [type] such as `Page<Memo>`: it is erased to `Page`, so its rules would run for every `Page`. */
+@PublishedApi
+internal fun <R : Any> KClass<R>.requireNoTypeArguments(type: KType): KClass<R> {
+    require(type.arguments.all { it.type == null }) {
+        "Type arguments are erased at run time, so this would apply to every $simpleName. " +
+            "Use $simpleName<${type.arguments.joinToString { "*" }}> if you mean that, or declare a type for this resource."
+    }
+    return this
+}

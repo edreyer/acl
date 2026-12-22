@@ -285,7 +285,7 @@ If a resource matches two registered types and neither is a subtype of the other
 assertTrue(acl.hasPolicyFor(Contract::class))  // routes to the Document policy
 ```
 
-`policy<Any>` is rejected when the catalog is built, because it would apply to every resource without its own policy and quietly replace default deny.
+`policy<Any>` is rejected when the catalog is built, because it would apply to every resource without its own policy and quietly replace default deny. A type with type arguments, such as `policy<Page<Memo>>` or `grant<Page<Memo>>`, is rejected too: they are erased at run time, so it would apply to every `Page`. Use `Page<*>` or a type of your own.
 
 ## Behavior
 
