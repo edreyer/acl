@@ -1,8 +1,12 @@
 # Changelog
 
-What changed in each release. To upgrade, read "Breaking Changes" for every version after yours.
+What changed in each release. To upgrade, read "Breaking Changes" and "Changed" for every version after yours.
 
 ## [Unreleased]
+
+## [0.7.0] - 2026-12-22
+
+If you don't use roles, or generic types as resources, there is nothing to change.
 
 ### Breaking Changes
 
@@ -16,7 +20,7 @@ What changed in each release. To upgrade, read "Breaking Changes" for every vers
   | `roles.allows(user, Write, doc)` | `roles.allows(user.roles, Write, doc)` |
   | `AclRoles<User, Role>` | `AclRoles<Role>` |
 
-  `role(Viewer, Editor) { ... }` read as "both roles", but made `Viewer` inherit everything `Editor` grants.
+  Check each table as you update it. `role(Viewer, Editor) { ... }` looks like "both roles", but it made `Viewer` inherit everything `Editor` grants. If you meant both, declare each role with its own grants.
 
 - A policy or grant on a type with type arguments, such as `policy<List<Memo>>` or `grant<Page<Memo>>`, throws when the catalog or role table is built. Type arguments are erased at run time, so it applied to every `List` or `Page`. Use `Page<*>`, or declare a type of your own.
 
