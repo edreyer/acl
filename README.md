@@ -5,7 +5,7 @@ Authorization for Kotlin. `acl` answers one question: may this user do this to t
 You write the rules in Kotlin, over your own types. Anything no rule allows is denied.
 
 ```kotlin
-implementation("io.liquidsoftware:acl:0.6.0")
+implementation("io.liquidsoftware:acl:0.7.0")
 ```
 
 It needs JDK 17 and Kotlin 2.4 or newer, and brings in nothing but the Kotlin standard library.
