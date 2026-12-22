@@ -412,15 +412,21 @@ class TutorialExamplesTest {
 
         data class Note(val ownerId: String, val text: String)
 
-        val roles = aclRoles(User::roles) {
+        val roles = aclRoles<Role> {
             role(Role.Reader) { grant<Note>(Read) }
-            role(Role.Editor, Role.Reader) { grant<Note>(Write, Comment) }
-            role(Role.Moderator, Role.Editor) { grant<Note>(Manage) }
+            role(Role.Editor) {
+                inherits(Role.Reader)
+                grant<Note>(Write, Comment)
+            }
+            role(Role.Moderator) {
+                inherits(Role.Editor)
+                grant<Note>(Manage)
+            }
         }
 
         val acl = aclCatalog<User> {
             policy<Note> {
-                allowByRole(roles)
+                allowByRole(roles) { it.roles }
                 allow(Read, Write) { user, note -> user.id == note.ownerId }
             }
         }

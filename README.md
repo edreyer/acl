@@ -61,14 +61,20 @@ import io.liquidsoftware.acl.aclRoles
 enum class Role { Reader, Librarian, Admin }
 data class Patron(val id: String, val roles: Set<Role>)
 
-val roles = aclRoles(Patron::roles) {
+val roles = aclRoles<Role> {
     role(Role.Reader) { grant<Book>(Read) }
-    role(Role.Librarian, Role.Reader) { grant<Book>(Write) }  // inherits Reader
-    role(Role.Admin, Role.Librarian) { grant<Book>(Manage) }
+    role(Role.Librarian) {
+        inherits(Role.Reader)
+        grant<Book>(Write)
+    }
+    role(Role.Admin) {
+        inherits(Role.Librarian)
+        grant<Book>(Manage)
+    }
 }
 
 val library = aclCatalog<Patron> {
-    policy<Book> { allowByRole(roles) }
+    policy<Book> { allowByRole(roles) { it.roles } }
 }
 
 val rae = Patron("rae", setOf(Role.Reader))
@@ -131,20 +137,26 @@ Policies can be declared inline with `policy<R> { ... }` or built separately wit
 
 ## Roles
 
-`aclRoles(Patron::roles)` says how to read a subject's roles. `role(Role.Librarian, Role.Reader)` inherits everything `Reader` grants; a role can inherit from several, and inherited roles must be declared first, so cycles can't be written. A grant covers the type's subtypes, and a `Manage` grant covers `Read` and `Write` but none of your own operations, as in a policy. Declaring a role twice, inheriting from an undeclared role, or granting on `Any` throws when the table is built. A role the table doesn't declare grants nothing.
+A role table says what each role may do; the policy says which roles count. `inherits(Role.Reader)` adds everything `Reader` grants; a role can inherit from several, and inherited roles must be declared first, so cycles can't be written. A grant covers the type's subtypes, and a `Manage` grant covers `Read` and `Write` but none of your own operations, as in a policy. Declaring a role twice, inheriting from an undeclared role, or granting on `Any` throws when the table is built. A role the table doesn't declare grants nothing.
 
-`allowByRole(roles)` is an ordinary `allow` rule, so it sits beside attribute rules in a policy, and role grants only apply in policies that use it. When a role should only count under a condition, check it inside the rule with `roles.allows`:
+`allowByRole` is an ordinary `allow` rule, so it sits beside attribute rules in a policy, and role grants only apply in policies that use it. Its lambda returns the subject's roles. When those depend on the resource, such as a role per project, take both arguments:
+
+```kotlin
+policy<Task> { allowByRole(roles) { user, task -> user.rolesIn(task.projectId) } }
+```
+
+When a role should only count under a condition, check it inside the rule with `roles.allows`:
 
 ```kotlin
 val ownBooksOnly = aclCatalog<Patron> {
     policy<Book> {
-        allow(Read) { patron, book -> roles.allows(patron, Read, book) }
-        allow(Write) { patron, book -> roles.allows(patron, Write, book) && patron.id == book.userId }
+        allow(Read) { patron, book -> roles.allows(patron.roles, Read, book) }
+        allow(Write) { patron, book -> roles.allows(patron.roles, Write, book) && patron.id == book.userId }
     }
 }
 ```
 
-Don't also add `allowByRole(roles)` to that policy: rules are combined with "or", so it would allow every librarian to write every book. A role table is immutable; to change roles at runtime, build a new table and catalog. The [roles recipe](docs/recipes/roles-and-permissions.md) covers tables loaded from a database, conditions and testing.
+Don't also add `allowByRole(roles) { it.roles }` to that policy: rules are combined with "or", so it would allow every librarian to write every book. A role table is immutable; to change roles at runtime, build a new table and catalog. The [roles recipe](docs/recipes/roles-and-permissions.md) covers tables loaded from a database, conditions and testing.
 
 ## Custom Operations
 

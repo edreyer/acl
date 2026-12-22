@@ -42,12 +42,20 @@ public class AclPolicyBuilder<S : Any, R : Any> @PublishedApi internal construct
     }
 
     /**
-     * Allows whatever [roles] grant the subject on this policy's resources: an operation is allowed when one of the
-     * subject's roles, or a role it inherits, grants an operation that covers it on a type the resource is an
-     * instance of. Combine with other `allow` rules for attribute checks; rules are combined with "or".
+     * Allows whatever [roles] grant to the subject's roles, on every resource of this policy. [rolesOf] says which
+     * roles the subject has: `allowByRole(roles) { it.roles }`. It runs on every check, so keep it cheap.
      */
-    public fun allowByRole(roles: AclRoles<S, *>) {
-        rules += AclRule { subject, operation, resource -> roles.allows(subject, operation, resource) }
+    public fun <Role : Any> allowByRole(roles: AclRoles<Role>, rolesOf: (S) -> Iterable<Role>) {
+        rules += AclRule { subject, operation, resource -> roles.allows(rolesOf(subject), operation, resource) }
+    }
+
+    /**
+     * Allows whatever [roles] grant to the roles the subject has for the resource being checked, for example in the
+     * document's project: `allowByRole(roles) { user, doc -> user.rolesIn(doc.projectId) }`. [rolesOf] runs on every
+     * check, so keep it cheap.
+     */
+    public fun <Role : Any> allowByRole(roles: AclRoles<Role>, rolesOf: (S, R) -> Iterable<Role>) {
+        rules += AclRule { subject, operation, resource -> roles.allows(rolesOf(subject, resource), operation, resource) }
     }
 
     @PublishedApi

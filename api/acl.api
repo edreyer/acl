@@ -51,25 +51,27 @@ public final class io/liquidsoftware/acl/AclPolicyBuilder {
 	public fun <init> ()V
 	public final fun allow (Lio/liquidsoftware/acl/Operation;[Lio/liquidsoftware/acl/Operation;Lkotlin/jvm/functions/Function1;)V
 	public final fun allow (Lio/liquidsoftware/acl/Operation;[Lio/liquidsoftware/acl/Operation;Lkotlin/jvm/functions/Function2;)V
-	public final fun allowByRole (Lio/liquidsoftware/acl/AclRoles;)V
+	public final fun allowByRole (Lio/liquidsoftware/acl/AclRoles;Lkotlin/jvm/functions/Function1;)V
+	public final fun allowByRole (Lio/liquidsoftware/acl/AclRoles;Lkotlin/jvm/functions/Function2;)V
 	public final fun build (Lkotlin/reflect/KClass;)Lio/liquidsoftware/acl/AclPolicy;
 }
 
 public final class io/liquidsoftware/acl/AclRoleBuilder {
 	public final fun grant (Lkotlin/reflect/KClass;Ljava/util/List;)V
+	public final fun inherits (Ljava/lang/Object;[Ljava/lang/Object;)V
 }
 
 public final class io/liquidsoftware/acl/AclRoles {
-	public final fun allows (Ljava/lang/Object;Lio/liquidsoftware/acl/Operation;Ljava/lang/Object;)Z
+	public final fun allows (Ljava/lang/Iterable;Lio/liquidsoftware/acl/Operation;Ljava/lang/Object;)Z
 }
 
 public final class io/liquidsoftware/acl/AclRolesBuilder {
-	public final fun role (Ljava/lang/Object;[Ljava/lang/Object;Lkotlin/jvm/functions/Function1;)V
-	public static synthetic fun role$default (Lio/liquidsoftware/acl/AclRolesBuilder;Ljava/lang/Object;[Ljava/lang/Object;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+	public final fun role (Ljava/lang/Object;Lkotlin/jvm/functions/Function1;)V
+	public static synthetic fun role$default (Lio/liquidsoftware/acl/AclRolesBuilder;Ljava/lang/Object;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
 }
 
 public final class io/liquidsoftware/acl/AclRolesKt {
-	public static final fun aclRoles (Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)Lio/liquidsoftware/acl/AclRoles;
+	public static final fun aclRoles (Lkotlin/jvm/functions/Function1;)Lio/liquidsoftware/acl/AclRoles;
 }
 
 public final class io/liquidsoftware/acl/AmbiguousPolicy : io/liquidsoftware/acl/DenialReason {

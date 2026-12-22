@@ -467,15 +467,21 @@ enum class Role { Reader, Editor, Moderator }
 
 data class User(val id: String, val roles: Set<Role> = emptySet())
 
-val roles = aclRoles(User::roles) {
+val roles = aclRoles<Role> {
     role(Role.Reader) { grant<Note>(Read) }
-    role(Role.Editor, Role.Reader) { grant<Note>(Write, Comment) }
-    role(Role.Moderator, Role.Editor) { grant<Note>(Manage) }
+    role(Role.Editor) {
+        inherits(Role.Reader)
+        grant<Note>(Write, Comment)
+    }
+    role(Role.Moderator) {
+        inherits(Role.Editor)
+        grant<Note>(Manage)
+    }
 }
 
 val acl = aclCatalog<User> {
     policy<Note> {
-        allowByRole(roles)
+        allowByRole(roles) { it.roles }
         allow(Read, Write) { user, note -> user.id == note.ownerId }
     }
 }
@@ -494,9 +500,9 @@ acl.can(mo, Publish, note)        // false, no role grants Publish
 acl.canWrite(User("alice"), note) // true, the ownership rule still applies
 ```
 
-`aclRoles(User::roles)` tells the table how to read a user's roles; the role type is yours, here an enum. `role(Role.Editor, Role.Reader)` inherits everything `Reader` grants, and a role must be declared before anything inherits from it. Grants follow the same rules as policies: a grant on a type covers its subtypes, and `Manage` covers `Read` and `Write` but none of your own operations.
+The table says what each role may do, and the lambda after `allowByRole(roles)` says which roles the user has; the role type is yours, here an enum. `inherits(Role.Reader)` adds everything `Reader` grants, and a role must be declared before anything inherits from it. Grants follow the same rules as policies: a grant on a type covers its subtypes, and `Manage` covers `Read` and `Write` but none of your own operations.
 
-`allowByRole` is just one more `allow` rule, so the ownership rule keeps working beside it. When a role should only count under a condition, say "editors can edit notes of their own team", check the role inside the rule instead: `allow(Write) { user, note -> roles.allows(user, Write, note) && note.teamId in user.teams }`. The [roles recipe](recipes/roles-and-permissions.md) covers that, roles stored in a database, and testing.
+`allowByRole` is just one more `allow` rule, so the ownership rule keeps working beside it. When a role should only count under a condition, say "editors can edit notes of their own team", check the role inside the rule instead: `allow(Write) { user, note -> roles.allows(user.roles, Write, note) && note.teamId in user.teams }`. The [roles recipe](recipes/roles-and-permissions.md) covers that, roles stored in a database, and testing.
 
 ## 14. Testing your catalog
 

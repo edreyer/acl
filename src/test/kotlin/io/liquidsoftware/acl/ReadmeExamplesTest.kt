@@ -40,16 +40,22 @@ class ReadmeExamplesTest {
 
     private data class Patron(val id: String, val roles: Set<Role>)
 
-    private val roles = aclRoles(Patron::roles) {
+    private val roles = aclRoles<Role> {
         role(Role.Reader) { grant<Book>(Read) }
-        role(Role.Librarian, Role.Reader) { grant<Book>(Write) }
-        role(Role.Admin, Role.Librarian) { grant<Book>(Manage) }
+        role(Role.Librarian) {
+            inherits(Role.Reader)
+            grant<Book>(Write)
+        }
+        role(Role.Admin) {
+            inherits(Role.Librarian)
+            grant<Book>(Manage)
+        }
     }
 
     @Test
     fun role_based_access() {
         val library = aclCatalog<Patron> {
-            policy<Book> { allowByRole(roles) }
+            policy<Book> { allowByRole(roles) { it.roles } }
         }
         val rae = Patron("rae", setOf(Role.Reader))
         val lee = Patron("lee", setOf(Role.Librarian))
@@ -64,8 +70,8 @@ class ReadmeExamplesTest {
     fun role_based_access_with_conditions() {
         val ownBooksOnly = aclCatalog<Patron> {
             policy<Book> {
-                allow(Read) { patron, book -> roles.allows(patron, Read, book) }
-                allow(Write) { patron, book -> roles.allows(patron, Write, book) && patron.id == book.userId }
+                allow(Read) { patron, book -> roles.allows(patron.roles, Read, book) }
+                allow(Write) { patron, book -> roles.allows(patron.roles, Write, book) && patron.id == book.userId }
             }
         }
         val lee = Patron("lee", setOf(Role.Librarian))
