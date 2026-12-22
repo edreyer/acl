@@ -16,6 +16,13 @@ public class AclRoles<Role : Any> internal constructor(
     private val grantsByRole: Map<Role, List<Grant>>,
 ) {
     /**
+     * The types this table grants on, as named in [AclRoleBuilder.grant]. Each is listed once, however many roles
+     * grant on it. Meant for tests: a grant does nothing unless a policy uses the table, so check that every type
+     * listed here has a resource your tests try.
+     */
+    public val resourceTypes: Set<KClass<*>> = grantsByRole.values.flatten().map { it.resourceType }.toSet()
+
+    /**
      * Whether one of the [held] roles, or a role it inherits, grants an operation that covers [operation] on a type
      * that [resource] is an instance of.
      */

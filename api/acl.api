@@ -71,6 +71,7 @@ public final class io/liquidsoftware/acl/AclRoleBuilder {
 
 public final class io/liquidsoftware/acl/AclRoles {
 	public final fun allows (Ljava/lang/Iterable;Lio/liquidsoftware/acl/Operation;Ljava/lang/Object;)Z
+	public final fun getResourceTypes ()Ljava/util/Set;
 }
 
 public final class io/liquidsoftware/acl/AclRolesBuilder {

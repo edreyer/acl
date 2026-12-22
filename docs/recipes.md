@@ -20,6 +20,7 @@ Short answers to common problems. New to the library? Start with the [tutorial](
 [Checks outside the method](#checks-outside-the-method) ·
 [Audit log](#audit-log) ·
 [Testing every combination](#testing-every-combination) ·
+[Testing every grant](#testing-every-grant) ·
 [Spring](#spring) ·
 [Ktor](#ktor) ·
 [Arrow](#arrow)
@@ -304,6 +305,36 @@ fun permissions() {
 ```
 
 A new `NoteOp` is denied for everyone until you add it to the table.
+
+## Testing every grant
+
+A grant does nothing if its type has no policy, or if the policy forgets `allowByRole`. The check is just denied. To catch that, try every grant on a sample of each type:
+
+```kotlin
+val samples = listOf(Project("acme"), Doc())
+val operations = listOf(Read, Write, Manage)
+
+@Test
+fun every_granted_type_has_a_sample() {
+    for (type in roles.resourceTypes) {
+        assertTrue(samples.any { type.isInstance(it) }, "Add a sample $type")
+    }
+}
+
+@Test
+fun every_grant_works() {
+    for (role in Role.entries) for (operation in operations) for (sample in samples) {
+        if (roles.allows(setOf(role), operation, sample)) {
+            assertTrue(acl.can(userWith(role), operation, sample), "$role can't $operation $sample")
+        }
+    }
+}
+```
+
+- `userWith(role)` is a user with only that role, who owns none of the samples. Otherwise another rule could hide the mistake.
+- Pick samples that meet your rules' other conditions, such as an unlocked document.
+- Add a sample for each subtype that has its own policy, and add your own operations to `operations`.
+- If several catalogs share the table, run the second test on each catalog with its own samples.
 
 ## Spring
 

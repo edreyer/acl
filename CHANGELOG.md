@@ -4,6 +4,10 @@ What changed in each release. To upgrade, read "Breaking Changes" and "Changed" 
 
 ## [Unreleased]
 
+### Added
+
+- `AclRoles.resourceTypes` lists the types a role table grants on, so a test can catch a grant that no policy uses. See [Testing every grant](docs/recipes.md#testing-every-grant).
+
 ## [0.7.0] - 2026-12-22
 
 If you don't use roles, or generic types as resources, there is nothing to change.
