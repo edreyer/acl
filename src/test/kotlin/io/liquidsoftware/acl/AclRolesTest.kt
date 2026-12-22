@@ -85,6 +85,12 @@ class AclRolesTest {
     }
 
     @Test
+    fun resource_types_lists_each_granted_type_once() {
+        assertEquals(setOf(Doc::class, Invoice::class), roles.resourceTypes)
+        assertEquals(emptySet(), aclRoles<Role> { role(Role.Viewer) }.resourceTypes)
+    }
+
+    @Test
     fun several_roles_combine() {
         val both = setOf(Role.Viewer, Role.Auditor)
         assertTrue(roles.allows(both, Read, doc))

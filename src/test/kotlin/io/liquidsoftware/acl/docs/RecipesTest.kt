@@ -196,6 +196,30 @@ class RoleRecipesTest {
         assertFalse(acl.canWrite(editor, Doc(isLocked = true)))
     }
 
+    private val samples = listOf(Project("acme"), Doc())
+
+    @Test
+    fun every_granted_type_has_a_sample() {
+        for (type in roles.resourceTypes) {
+            assertTrue(samples.any { type.isInstance(it) }, "Add a sample $type")
+        }
+    }
+
+    @Test
+    fun every_grant_works() {
+        val acl = aclCatalog<Member> {
+            policy<Project> { allowByRole(roles) { it.roles } }
+            policy<Doc> { allowByRole(roles) { it.roles } }
+        }
+        fun userWith(role: Role) = Member("tester", teamId = "red", roles = setOf(role))
+
+        for (role in Role.entries) for (operation in listOf(Read, Write, Manage)) for (sample in samples) {
+            if (roles.allows(setOf(role), operation, sample)) {
+                assertTrue(acl.can(userWith(role), operation, sample), "$role can't $operation $sample")
+            }
+        }
+    }
+
     private data class GrantRow(val role: String, val resource: String, val operation: String)
 
     private val operations = listOf(Read, Write, Manage).associateBy { it.toString() }
