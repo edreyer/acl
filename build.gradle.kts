@@ -3,11 +3,11 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
   kotlin("jvm") version "2.5.0"
-  id("org.jetbrains.dokka") version "2.3.0"
-  id("org.jetbrains.dokka-javadoc") version "2.3.0"
+  id("org.jetbrains.dokka") version "2.3.1"
+  id("org.jetbrains.dokka-javadoc") version "2.3.1"
   `maven-publish`
   signing
-  id("dev.detekt") version "2.0.0-alpha.6"
+  id("dev.detekt") version "2.0.0-alpha.8"
 }
 
 group = "io.liquidsoftware"
